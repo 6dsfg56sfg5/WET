@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+sample/*.tif
+sample/*.png
+sample/*_MA.*
+.git
+.env
