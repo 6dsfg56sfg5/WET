@@ -1,0 +1,44 @@
+# Деплой: ортофотоплан-агент + локальный Ollama на одном сервере.
+#
+#   docker compose up -d --build
+#   docker compose run --rm ortho-agent python -m agent.main /data/plan.tif
+#
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    # Для GPU (NVIDIA) раскомментируйте:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  ortho-agent:
+    build: .
+    image: ortho-agent:latest
+    depends_on:
+      - ollama
+    environment:
+      OLLAMA_URL: http://ollama:11434   # внутри сети compose — по имени сервиса
+      LLM_MODEL: llama3.1
+      VISION_MODEL: llava
+      MAX_SIDE: "6000"
+      OUTPUT_SUFFIX: "_MA"
+      SAVE_GEOJSON: "1"
+      LOG_LEVEL: INFO
+    volumes:
+      - ./data:/data            # кладите сюда входные *.tif
+    # контейнер не запущен как сервис-демон, а используется для разовых задач:
+    command: ["tail", "-f", "/dev/null"]
+    restart: unless-stopped
+
+volumes:
+  ollama_models:
